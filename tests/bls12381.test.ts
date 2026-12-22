@@ -21,12 +21,13 @@ import { leafKey } from '../src/lib/utils/node';
 import 'mock-local-storage';
 import 'fake-indexeddb/auto';
 import type { ITreeStorage } from '../src/types/storage';
+import oracleVectors from './oracle.json';
 
 // The oracle: roots and siblings produced by the host-side sparse merkle tree
 // of iden3/circuits (test/host/smt.js, buildSMTFor(curveName)), which is
 // circomlibjs' SMT with hash0 = poseidon([l, r]) and hash1 = poseidon([k, v, 1])
 // over the named curve. These are the same vectors go-merkletree-sql checks in
-// bls12381/curve_test.go, so a difference in any number below means this tree
+// bls12381/curve_test.go, so a difference in any number in oracle.json means this tree
 // no longer agrees with the Go library and the circuits.
 //
 // Inserts, in order: (1, 10), (2, 20), (7, 70) into a tree of 10 levels. Roots
@@ -38,35 +39,21 @@ const ORACLE_INSERTS: Array<[bigint, bigint]> = [
   [7n, 70n]
 ];
 
+// Vectors live in oracle.json so the dist check (scripts/check-dist.mjs) asserts
+// the very same numbers.
 const oracle = [
   {
     curve: BN254,
     // modulus - 1: the largest legal value on this curve
     bigValue: BN254.modulus - 1n,
-    roots: [
-      '17745286145841574461080870515538432642488178426701997089182084200349283295644',
-      '2243354727973194904208150097383675929225085167146388325102388445506045315681',
-      '411077126263727265751904347674725979609399319520592990931011122500320882104'
-    ],
-    siblings: [
-      '7398415189647967895035437815563588268929825865390342290245057481027523700934',
-      '17745286145841574461080870515538432642488178426701997089182084200349283295644'
-    ]
+    ...oracleVectors.bn254
   },
   {
     curve: BLS12381,
     // On BLS12-381 this exceeds the BN254 modulus, so any site that range-checks
     // or hashes it with BN254 fails rather than quietly agreeing.
     bigValue: BLS12381.modulus - 1n,
-    roots: [
-      '16373341135859600146739963883423408843106656035978369766016575718460532341332',
-      '37284617642992486608546357742309557318341241546638187952071697141581375604808',
-      '16740582383635463847209549531502134794737933526629890690058143514199338709057'
-    ],
-    siblings: [
-      '47891271127626168815522019446463574756483533484595137090860745552994517277335',
-      '16373341135859600146739963883423408843106656035978369766016575718460532341332'
-    ]
+    ...oracleVectors.bls12381
   }
 ];
 

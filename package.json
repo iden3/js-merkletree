@@ -61,6 +61,7 @@
     "build:browser": "rollup -c scripts/browser.mjs",
     "clean": "rimraf ./dist",
     "test": "vitest run",
+    "test:dist": "node scripts/check-dist.mjs && tsc --ignoreConfig --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --types node scripts/check-dist-types.mts",
     "format": "biome format --write .",
     "check": "biome check --write .",
     "lint": "biome ci . && cspell \"**/*.{ts,js,mjs}\" --no-progress"
