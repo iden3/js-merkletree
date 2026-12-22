@@ -12,6 +12,15 @@
       "browser": "./dist/browser/esm/index.js",
       "umd": "./dist/browser/umd/index.js",
       "types": "./dist/types/index.d.ts"
+    },
+    "./bls12381": {
+      "node": {
+        "import": "./dist/node/esm/bls12381.js",
+        "require": "./dist/node/cjs/bls12381.cjs"
+      },
+      "browser": "./dist/browser/esm/bls12381.js",
+      "umd": "./dist/browser/umd/bls12381.js",
+      "types": "./dist/types/bls12381.d.ts"
     }
   },
   "type": "module",
