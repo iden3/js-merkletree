@@ -285,6 +285,14 @@ for (const storage of storages) {
         expect(scp.key.bigInt()).toBe(3n);
         expect(scp.value.bigInt()).toBe(bigValue);
 
+        // The key is range-checked in the tree's curve too. On BLS12-381 this
+        // one is above the BN254 modulus, so a BN254 check of it would throw.
+        const bigKey = curve.modulus - 2n;
+        await mt.add(bigKey, 1n);
+        const bigScp = await mt.generateSCVerifierProof(bigKey, ZERO_HASH);
+        expect(bigScp.key.bigInt()).toBe(bigKey);
+        expect(bigScp.value.bigInt()).toBe(1n);
+
         const { proof } = await mt.generateProof(3n);
         const rebuilt = await rootFromProof(proof, 3n, bigValue, curve);
         expect(rebuilt.bigInt()).toBe((await mt.root()).bigInt());
