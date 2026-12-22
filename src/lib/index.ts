@@ -1,3 +1,4 @@
+export * from './curve';
 export * from './db';
 export * from './entry';
 export * from './errors';
