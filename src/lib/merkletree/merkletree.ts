@@ -2,6 +2,8 @@ import { NODE_TYPE_EMPTY, NODE_TYPE_LEAF, NODE_TYPE_MIDDLE } from '../../constan
 import type { Node } from '../../types';
 import type { NodeAux, Siblings } from '../../types/merkletree';
 import type { ITreeStorage } from '../../types/storage';
+import { BN254 } from '../curve/bn254';
+import type { Curve } from '../curve/curve';
 import { checkEntryInField, type Entry } from '../entry';
 import {
   ErrEntryIndexAlreadyExists,
@@ -23,11 +25,18 @@ export class Merkletree {
   private _root!: Hash;
   private _writable: boolean;
   private _maxLevel: number;
+  private _curve: Curve;
 
-  constructor(_db: ITreeStorage, _writable: boolean, _maxLevels: number) {
+  constructor(_db: ITreeStorage, _writable: boolean, _maxLevels: number, _curve: Curve = BN254) {
     this._db = _db;
     this._writable = _writable;
     this._maxLevel = _maxLevels;
+    this._curve = _curve;
+  }
+
+  /** The scalar field this tree hashes in. */
+  get curve(): Curve {
+    return this._curve;
   }
 
   async root(): Promise<Hash> {
@@ -47,8 +56,8 @@ export class Merkletree {
     }
 
     this._root = await this.root();
-    const kHash = Hash.fromBigInt(k);
-    const vHash = Hash.fromBigInt(v);
+    const kHash = Hash.fromBigInt(k, this._curve);
+    const vHash = Hash.fromBigInt(v, this._curve);
 
     const newNodeLeaf = new NodeLeaf(kHash, vHash);
     const path = getPath(this.maxLevels, kHash.value);
@@ -64,10 +73,10 @@ export class Merkletree {
     }
 
     if (n.type === NODE_TYPE_EMPTY) {
-      return await n.getKey();
+      return await n.getKey(this._curve);
     }
 
-    const k = await n.getKey();
+    const k = await n.getKey(this._curve);
 
     await this._db.put(k.value, n);
     return k;
@@ -78,10 +87,10 @@ export class Merkletree {
       throw ErrNotWritable;
     }
     if (n.type === NODE_TYPE_EMPTY) {
-      return await n.getKey();
+      return await n.getKey(this._curve);
     }
 
-    const k = await n.getKey();
+    const k = await n.getKey(this._curve);
     // if (typeof this.#db.get(k.value) !== 'undefined') {
     //   throw ErrNodeKeyAlreadyExists;
     // }
@@ -95,12 +104,12 @@ export class Merkletree {
       throw ErrNotWritable;
     }
 
-    if (!checkEntryInField(e)) {
-      throw 'elements not inside the finite field over r';
+    if (!checkEntryInField(e, this._curve)) {
+      throw `elements not inside the ${this._curve.name} finite field`;
     }
     this._root = await this._db.getRoot();
-    const hIndex = await e.hIndex();
-    const hValue = await e.hValue();
+    const hIndex = await e.hIndex(this._curve);
+    const hValue = await e.hValue(this._curve);
 
     const newNodeLeaf = new NodeLeaf(hIndex, hValue);
     const path = getPath(this.maxLevels, hIndex.value);
@@ -134,8 +143,8 @@ export class Merkletree {
       return await this.addNode(newNodeMiddle);
     }
 
-    const oldLeafKey = await oldLeaf.getKey();
-    const newLeafKey = await newLeaf.getKey();
+    const oldLeafKey = await oldLeaf.getKey(this._curve);
+    const newLeafKey = await newLeaf.getKey(this._curve);
 
     if (pathNewLeaf[lvl]) {
       newNodeMiddle = new NodeMiddle(oldLeafKey, newLeafKey);
@@ -192,7 +201,7 @@ export class Merkletree {
   }
 
   async get(k: bigint): Promise<{ key: bigint; value: bigint; siblings: Siblings }> {
-    const kHash = Hash.fromBigInt(k);
+    const kHash = Hash.fromBigInt(k, this._curve);
     const path = getPath(this.maxLevels, kHash.value);
 
     let nextKey = await this.root();
@@ -246,15 +255,15 @@ export class Merkletree {
       throw ErrNotWritable;
     }
 
-    if (!checkBigIntInField(k)) {
-      throw 'key not inside the finite field';
+    if (!checkBigIntInField(k, this._curve)) {
+      throw `key not inside the ${this._curve.name} finite field`;
     }
-    if (!checkBigIntInField(v)) {
-      throw 'key not inside the finite field';
+    if (!checkBigIntInField(v, this._curve)) {
+      throw `key not inside the ${this._curve.name} finite field`;
     }
 
-    const kHash = Hash.fromBigInt(k);
-    const vHash = Hash.fromBigInt(v);
+    const kHash = Hash.fromBigInt(k, this._curve);
+    const vHash = Hash.fromBigInt(v, this._curve);
 
     const path = getPath(this.maxLevels, kHash.value);
 
@@ -323,7 +332,7 @@ export class Merkletree {
     siblings: Siblings
   ): Promise<Hash> {
     for (let i = siblings.length - 1; i >= 0; i -= 1) {
-      const nodeKey = await node.getKey();
+      const nodeKey = await node.getKey(this._curve);
       if (path[i]) {
         node = new NodeMiddle(siblings[i], nodeKey);
       } else {
@@ -332,7 +341,7 @@ export class Merkletree {
       await this.addNode(node);
     }
 
-    const nodeKey = await node.getKey();
+    const nodeKey = await node.getKey(this._curve);
     return nodeKey;
   }
 
@@ -351,7 +360,7 @@ export class Merkletree {
       throw ErrNotWritable;
     }
 
-    const kHash = Hash.fromBigInt(k);
+    const kHash = Hash.fromBigInt(k, this._curve);
     const path = getPath(this.maxLevels, kHash.value);
 
     let nextKey = this._root;
@@ -497,8 +506,8 @@ export class Merkletree {
       cp.oldKey = ZERO_HASH;
       cp.oldValue = ZERO_HASH;
     }
-    cp.key = Hash.fromBigInt(k);
-    cp.value = Hash.fromBigInt(value);
+    cp.key = Hash.fromBigInt(k, this._curve);
+    cp.value = Hash.fromBigInt(value, this._curve);
 
     if (proof.existence) {
       cp.fnc = 0;
@@ -512,7 +521,7 @@ export class Merkletree {
   async generateProof(k: bigint, rootKey?: Hash): Promise<{ proof: Proof; value: bigint }> {
     let siblingKey: Hash;
 
-    const kHash = Hash.fromBigInt(k);
+    const kHash = Hash.fromBigInt(k, this._curve);
     const path = getPath(this.maxLevels, kHash.value);
     if (!rootKey) {
       rootKey = await this.root();
@@ -603,8 +612,8 @@ export class Merkletree {
       throw 'key/value undefined';
     }
 
-    cp.oldKey = Hash.fromBigInt(key);
-    cp.oldValue = Hash.fromBigInt(value);
+    cp.oldKey = Hash.fromBigInt(key, this._curve);
+    cp.oldValue = Hash.fromBigInt(value, this._curve);
 
     if (bytesEqual(cp.oldKey.value, ZERO_HASH.value)) {
       cp.isOld0 = true;
@@ -613,8 +622,8 @@ export class Merkletree {
     cp.siblings = circomSiblingsFromSiblings(siblings, this.maxLevels);
     await this.add(k, v);
 
-    cp.newKey = Hash.fromBigInt(k);
-    cp.newValue = Hash.fromBigInt(v);
+    cp.newKey = Hash.fromBigInt(k, this._curve);
+    cp.newValue = Hash.fromBigInt(v, this._curve);
     cp.newRoot = await this.root();
 
     return cp;
@@ -625,7 +634,7 @@ export class Merkletree {
     let cnt = 0;
 
     await this.walk(rootKey, async (n: Node) => {
-      const k = await n.getKey();
+      const k = await n.getKey(this._curve);
       let lr: [string, string];
       let emptyNodes: string;
 
