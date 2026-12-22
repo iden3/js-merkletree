@@ -382,6 +382,11 @@ describe('values above the BN254 modulus', () => {
   });
 });
 
+// A BLS12-381 sibling above the BN254 modulus: what a user passes when they
+// deserialize a BLS12-381 proof and forget the curve.
+const BLS12381_SIBLING =
+  '47891271127626168815522019446463574756483533484595137090860745552994517277335';
+
 describe('Proof.fromJSON', () => {
   it('round-trips a BLS12-381 proof whose siblings exceed the BN254 modulus', async () => {
     const mt = new Merkletree(new InMemoryDB(str2Bytes('json')), true, ORACLE_MAX_LEVELS, BLS12381);
@@ -397,7 +402,21 @@ describe('Proof.fromJSON', () => {
     expect(await verifyProof(await mt.root(), back, 7n, 70n, BLS12381)).toBe(true);
 
     // The BN254 default cannot parse them, which is why fromJSON takes a curve.
-    expect(() => Proof.fromJSON(json)).toThrow();
+    // The error must name the curve and the value, not fail somewhere else.
+    const offender = json.siblings.find((s) => BigInt(s) >= BN254.modulus);
+    expect(offender).toBeDefined();
+    expect(() => Proof.fromJSON(json)).toThrow(
+      `Value not inside the bn254 finite field (got ${offender})`
+    );
+  });
+
+  it('names the curve and the value when a sibling is out of the field', () => {
+    const outOfField = BLS12381_SIBLING;
+    expect(() => Proof.fromJSON({ existence: true, siblings: [outOfField] })).toThrow(
+      `bn254 finite field (got ${outOfField})`
+    );
+    expect(() => Hash.fromString(outOfField)).toThrow(`bn254 finite field (got ${outOfField})`);
+    expect(Hash.fromString(outOfField, BLS12381).string()).toBe(outOfField);
   });
 
   it('round-trips a BLS12-381 non-existence proof, nodeAux included', async () => {

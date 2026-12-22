@@ -57,18 +57,32 @@ export class Hash implements IHash {
     return BigInt(bytes2BinaryString(bytes));
   }
 
+  /**
+   * Parses a decimal (or 0x-prefixed hex) string into a Hash, range-checked
+   * against curve. A value outside the field throws and the message names the curve.
+   *
+   * A string that is not an integer is read as the legacy serialization of a Hash,
+   * a JSON object holding its raw bytes. That form is taken as is, with no field
+   * check, so curve does not constrain it. This matches the Hash constructor,
+   * which does not range-check bytes either.
+   */
   static fromString(s: string, curve: Curve = BN254): Hash {
+    let i: bigint;
     try {
-      return Hash.fromBigInt(BigInt(s), curve);
+      i = BigInt(s);
     } catch {
       const deserializedHash = JSON.parse(s);
       const bytes = Uint8Array.from(Object.values(deserializedHash.bytes));
       return new Hash(bytes);
     }
+    return Hash.fromBigInt(i, curve);
   }
+
   static fromBigInt(i: bigint, curve: Curve = BN254): Hash {
     if (!checkBigIntInField(i, curve)) {
-      throw new Error(`NewBigIntFromHashBytes: Value not inside the ${curve.name} finite field`);
+      throw new Error(
+        `NewBigIntFromHashBytes: Value not inside the ${curve.name} finite field (got ${i})`
+      );
     }
 
     const bytes = bigIntToUINT8Array(i);
