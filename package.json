@@ -20,7 +20,7 @@
       },
       "browser": "./dist/browser/esm/bls12381.js",
       "umd": "./dist/browser/umd/bls12381.js",
-      "types": "./dist/types/bls12381.d.ts"
+      "types": "./dist/types/lib/curve/bls12381.d.ts"
     }
   },
   "type": "module",

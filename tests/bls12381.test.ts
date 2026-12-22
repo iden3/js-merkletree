@@ -1,6 +1,6 @@
 import { clear, createStore, type UseStore } from 'idb-keyval';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BLS12381 } from '../src/bls12381';
+import { BLS12381 } from '../src/lib/curve/bls12381';
 import { BN254 } from '../src/lib/curve/bn254';
 import { Curve } from '../src/lib/curve/curve';
 import { hashElems } from '../src/lib/curve/hashElems';

@@ -12,7 +12,7 @@ const external = [
 
 const entries = [
   { entry: 'src/index.ts', name: 'index' },
-  { entry: 'src/bls12381.ts', name: 'bls12381' }
+  { entry: 'src/lib/curve/bls12381.ts', name: 'bls12381' }
 ];
 
 for (const { entry, name } of entries) {

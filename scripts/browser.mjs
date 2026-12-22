@@ -21,7 +21,7 @@ const compilerOptions = {
 
 const entries = [
   { input: 'src/index.ts', name: 'index', globalName: 'Iden3Merkletree' },
-  { input: 'src/bls12381.ts', name: 'bls12381', globalName: 'Iden3MerkletreeBls12381' }
+  { input: 'src/lib/curve/bls12381.ts', name: 'bls12381', globalName: 'Iden3MerkletreeBls12381' }
 ];
 
 const configs = entries.flatMap(({ input, name, globalName }) => {
