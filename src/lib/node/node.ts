@@ -6,7 +6,10 @@ import {
   NODE_TYPE_MIDDLE
 } from '../../constants';
 import type { Bytes, Node, NodeType } from '../../types';
-import { type Hash, hashElems, ZERO_HASH } from '../hash/hash';
+import { BN254 } from '../curve/bn254';
+import type { Curve } from '../curve/curve';
+import { hashElems } from '../curve/hashElems';
+import { type Hash, ZERO_HASH } from '../hash/hash';
 import { leafKey, nodeValue } from '../utils/node';
 
 export class NodeLeaf implements Node {
@@ -21,9 +24,9 @@ export class NodeLeaf implements Node {
     this._key = ZERO_HASH;
   }
 
-  async getKey(): Promise<Hash> {
+  async getKey(curve: Curve = BN254): Promise<Hash> {
     if (this._key === ZERO_HASH) {
-      return await leafKey(this.entry[0], this.entry[1]);
+      return await leafKey(this.entry[0], this.entry[1], curve);
     }
     return this._key;
   }
@@ -50,9 +53,9 @@ export class NodeMiddle implements Node {
     this._key = ZERO_HASH;
   }
 
-  async getKey(): Promise<Hash> {
+  async getKey(curve: Curve = BN254): Promise<Hash> {
     if (this._key === ZERO_HASH) {
-      return hashElems([this.childL.bigInt(), this.childR.bigInt()]);
+      return hashElems([this.childL.bigInt(), this.childR.bigInt()], curve);
     }
     return this._key;
   }
@@ -73,7 +76,7 @@ export class NodeEmpty implements Node {
     this.type = NODE_TYPE_EMPTY;
   }
 
-  async getKey(): Promise<Hash> {
+  async getKey(_curve: Curve = BN254): Promise<Hash> {
     return ZERO_HASH;
   }
 

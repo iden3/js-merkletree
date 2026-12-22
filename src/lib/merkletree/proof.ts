@@ -1,6 +1,8 @@
 import { ELEM_BYTES_LEN, NOT_EMPTIES_LEN, PROOF_FLAG_LEN } from '../../constants';
 import type { Bytes } from '../../types';
 import type { NodeAux, Siblings } from '../../types/merkletree';
+import { BN254 } from '../curve/bn254';
+import type { Curve } from '../curve/curve';
 import { ErrNodeAuxNonExistAgainstHIndex } from '../errors/proof';
 import { Hash, ZERO_HASH } from '../hash/hash';
 import { NodeMiddle } from '../node/node';
@@ -97,18 +99,18 @@ export class Proof {
     return { notEmpties, siblings: reducedSiblings };
   }
 
-  public static fromJSON(obj: ProofJSON): Proof {
+  public static fromJSON(obj: ProofJSON, curve: Curve = BN254): Proof {
     let nodeAux: NodeAux | undefined;
     const nodeAuxJson: NodeAuxJSON | undefined = obj.node_aux ?? obj.nodeAux; // we keep backward compatibility and support both representations
     if (nodeAuxJson) {
       nodeAux = {
-        key: Hash.fromString(nodeAuxJson.key),
-        value: Hash.fromString(nodeAuxJson.value)
+        key: Hash.fromString(nodeAuxJson.key, curve),
+        value: Hash.fromString(nodeAuxJson.value, curve)
       };
     }
     const existence = obj.existence ?? false;
 
-    const siblings: Siblings = obj.siblings.map((s) => Hash.fromString(s));
+    const siblings: Siblings = obj.siblings.map((s) => Hash.fromString(s, curve));
 
     return new Proof({ existence, nodeAux, siblings });
   }
@@ -149,10 +151,11 @@ export const verifyProof = async (
   rootKey: Hash,
   proof: Proof,
   k: bigint,
-  v: bigint
+  v: bigint,
+  curve: Curve = BN254
 ): Promise<boolean> => {
   try {
-    const rFromProof = await rootFromProof(proof, k, v);
+    const rFromProof = await rootFromProof(proof, k, v, curve);
     return bytesEqual(rootKey.value, rFromProof.value);
   } catch (err) {
     if (err === ErrNodeAuxNonExistAgainstHIndex) {
@@ -162,13 +165,18 @@ export const verifyProof = async (
   }
 };
 
-export const rootFromProof = async (proof: Proof, k: bigint, v: bigint): Promise<Hash> => {
-  const kHash = Hash.fromBigInt(k);
-  const vHash = Hash.fromBigInt(v);
+export const rootFromProof = async (
+  proof: Proof,
+  k: bigint,
+  v: bigint,
+  curve: Curve = BN254
+): Promise<Hash> => {
+  const kHash = Hash.fromBigInt(k, curve);
+  const vHash = Hash.fromBigInt(v, curve);
   let midKey: Hash;
 
   if (proof.existence) {
-    midKey = await leafKey(kHash, vHash);
+    midKey = await leafKey(kHash, vHash, curve);
   } else {
     if (typeof proof.nodeAux === 'undefined') {
       midKey = ZERO_HASH;
@@ -177,7 +185,7 @@ export const rootFromProof = async (proof: Proof, k: bigint, v: bigint): Promise
       if (bytesEqual(kHash.value, nodeAux.key.value)) {
         throw ErrNodeAuxNonExistAgainstHIndex;
       }
-      midKey = await leafKey(nodeAux.key, nodeAux.value);
+      midKey = await leafKey(nodeAux.key, nodeAux.value, curve);
     }
   }
 
@@ -187,9 +195,9 @@ export const rootFromProof = async (proof: Proof, k: bigint, v: bigint): Promise
 
   for (let i = siblings.length - 1; i >= 0; i -= 1) {
     if (path[i]) {
-      midKey = await new NodeMiddle(siblings[i], midKey).getKey();
+      midKey = await new NodeMiddle(siblings[i], midKey).getKey(curve);
     } else {
-      midKey = await new NodeMiddle(midKey, siblings[i]).getKey();
+      midKey = await new NodeMiddle(midKey, siblings[i]).getKey(curve);
     }
   }
 

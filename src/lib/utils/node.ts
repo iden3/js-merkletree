@@ -3,11 +3,14 @@
 
 import { NODE_VALUE_BYTE_ARR_LENGTH } from '../../constants';
 import type { Bytes, NodeType } from '../../types';
-import { type Hash, hashElemsKey } from '../hash/hash';
+import { BN254 } from '../curve/bn254';
+import type { Curve } from '../curve/curve';
+import { hashElemsKey } from '../curve/hashElems';
+import type { Hash } from '../hash/hash';
 import { bigIntToUINT8Array } from './bigint';
 
-export const leafKey = async (k: Hash, v: Hash): Promise<Hash> => {
-  return hashElemsKey(BigInt(1), [k.bigInt(), v.bigInt()]);
+export const leafKey = async (k: Hash, v: Hash, curve: Curve = BN254): Promise<Hash> => {
+  return hashElemsKey(BigInt(1), [k.bigInt(), v.bigInt()], curve);
 };
 
 export const nodeValue = (type: NodeType, a: Hash, b: Hash): Bytes => {

@@ -1,6 +1,8 @@
-import { Hex, poseidon } from '@iden3/js-crypto';
+import { Hex } from '@iden3/js-crypto';
 import { HASH_BYTES_LENGTH } from '../../constants';
 import type { Bytes, IHash, Siblings } from '../../types';
+import { BN254 } from '../curve/bn254';
+import type { Curve } from '../curve/curve';
 import {
   bigIntToUINT8Array,
   bytes2BinaryString,
@@ -55,18 +57,18 @@ export class Hash implements IHash {
     return BigInt(bytes2BinaryString(bytes));
   }
 
-  static fromString(s: string): Hash {
+  static fromString(s: string, curve: Curve = BN254): Hash {
     try {
-      return Hash.fromBigInt(BigInt(s));
+      return Hash.fromBigInt(BigInt(s), curve);
     } catch {
       const deserializedHash = JSON.parse(s);
       const bytes = Uint8Array.from(Object.values(deserializedHash.bytes));
       return new Hash(bytes);
     }
   }
-  static fromBigInt(i: bigint): Hash {
-    if (!checkBigIntInField(i)) {
-      throw new Error('NewBigIntFromHashBytes: Value not inside the Finite Field');
+  static fromBigInt(i: bigint, curve: Curve = BN254): Hash {
+    if (!checkBigIntInField(i, curve)) {
+      throw new Error(`NewBigIntFromHashBytes: Value not inside the ${curve.name} finite field`);
     }
 
     const bytes = bigIntToUINT8Array(i);
@@ -110,16 +112,6 @@ export const newHashFromHex = (h: string): Hash => {
  */
 export const newHashFromString = (decimalString: string): Hash => {
   return Hash.fromString(decimalString);
-};
-
-export const hashElems = (e: Array<bigint>): Hash => {
-  const hashBigInt = poseidon.hash(e);
-  return Hash.fromBigInt(hashBigInt);
-};
-
-export const hashElemsKey = (k: bigint, e: Array<bigint>): Hash => {
-  const hashBigInt = poseidon.hash([...e, k]);
-  return Hash.fromBigInt(hashBigInt);
 };
 
 export const circomSiblingsFromSiblings = (siblings: Siblings, levels: number): Siblings => {

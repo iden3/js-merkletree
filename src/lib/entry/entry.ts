@@ -1,5 +1,8 @@
+import { BN254 } from '../curve/bn254';
+import type { Curve } from '../curve/curve';
+import { hashElems } from '../curve/hashElems';
 import { Data } from '../entry/data';
-import { type Hash, hashElems, ZERO_HASH } from '../hash/hash';
+import { type Hash, ZERO_HASH } from '../hash/hash';
 import { checkBigIntInField } from '../utils';
 
 import type { ElemBytes } from './elemBytes';
@@ -27,24 +30,24 @@ export class Entry {
     return this._data.value.slice(4, 8);
   }
 
-  async hIndex(): Promise<Hash> {
+  async hIndex(curve: Curve = BN254): Promise<Hash> {
     if (this._hIndex === ZERO_HASH) {
-      return hashElems(elemBytesToBigInts(this.index));
+      return hashElems(elemBytesToBigInts(this.index, curve), curve);
     }
     return this._hIndex;
   }
 
-  async hValue(): Promise<Hash> {
+  async hValue(curve: Curve = BN254): Promise<Hash> {
     if (this._hValue === ZERO_HASH) {
-      return hashElems(elemBytesToBigInts(this.value));
+      return hashElems(elemBytesToBigInts(this.value, curve), curve);
     }
     return this._hValue;
   }
 
-  hiHv(): Promise<{ hi: Hash; hv: Hash }> {
+  hiHv(curve: Curve = BN254): Promise<{ hi: Hash; hv: Hash }> {
     return (async () => {
-      const hi = await this.hIndex();
-      const hv = await this.hValue();
+      const hi = await this.hIndex(curve);
+      const hv = await this.hValue(curve);
       return { hi, hv };
     })();
   }
@@ -62,20 +65,20 @@ export class Entry {
   }
 }
 
-export const elemBytesToBigInts = (es: Array<ElemBytes>): Array<bigint> => {
+export const elemBytesToBigInts = (es: Array<ElemBytes>, curve: Curve = BN254): Array<bigint> => {
   const bigInts = es.map((e) => {
-    return e.bigInt();
+    return e.bigInt(curve);
   });
 
   return bigInts;
 };
 
-export const checkEntryInField = (e: Entry): boolean => {
-  const bigInts = elemBytesToBigInts(e.data.value);
+export const checkEntryInField = (e: Entry, curve: Curve = BN254): boolean => {
+  const bigInts = elemBytesToBigInts(e.data.value, curve);
   let flag = true;
 
   bigInts.forEach((b) => {
-    if (!checkBigIntInField(b)) {
+    if (!checkBigIntInField(b, curve)) {
       flag = false;
     }
   });
