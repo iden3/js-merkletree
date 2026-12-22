@@ -1,6 +1,11 @@
 // Deliberately free of runtime imports: the bls12381 entry point builds a Curve
 // from this file alone, so it must not drag the rest of the library (or the
 // BN254 Poseidon tables) along with it.
+//
+// The price is that a bundler copies this class privately into each
+// entry point, so `BLS12381 instanceof Curve` is false across the index and
+// bls12381 bundles. Nothing compares curves by identity today. Do not write
+// `curve === BN254` or a Curve type guard; compare `curve.name` or `curve.modulus`.
 
 export type PoseidonHash = (inputs: bigint[]) => bigint;
 
