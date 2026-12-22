@@ -27,7 +27,7 @@ await verifyProof(await mt.root(), proof, 1n, 10n, mt.curve);
 
 The curve is a value, not global state, so trees over both curves can run side by side in one process. Existing code that omits the argument keeps hashing over BN254.
 
-Every function that hashes or range-checks takes the same optional trailing `curve`: `Hash.fromBigInt`, `Hash.fromString`, `hashElems`, `hashElemsKey`, `leafKey`, `Node.getKey`, `Entry.hIndex`, `Entry.hValue`, `Proof.fromJSON`, `verifyProof` and `rootFromProof`. A `Merkletree` passes its own curve to all of them.
+Every function that hashes or range-checks takes the same optional trailing `curve`: `Hash.fromBigInt`, `Hash.fromString`, `hashElems`, `hashElemsKey`, `Node.getKey`, `Entry.hIndex`, `Entry.hValue`, `Proof.fromJSON`, `verifyProof` and `rootFromProof`. A `Merkletree` passes its own curve to all of them. To compute a leaf's key on its own, use `new NodeLeaf(k, v).getKey(curve)`.
 
 The free functions `verifyProof`, `rootFromProof` and `Proof.fromJSON` do not know which tree a proof came from. Pass `mt.curve` to them. If you omit it for a BLS12-381 proof, they check it against BN254: `verifyProof` returns `false` or throws, and `Proof.fromJSON` throws when a sibling exceeds the BN254 modulus.
 
