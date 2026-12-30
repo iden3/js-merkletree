@@ -1,5 +1,7 @@
 import { ELEM_BYTES_LEN } from '../../constants';
 import type { Bytes } from '../../types';
+import { BN254 } from '../curve/bn254';
+import type { Curve } from '../curve/curve';
 import { bytes2Hex, newBigIntFromBytes, swapEndianness } from '../utils';
 
 export class ElemBytes {
@@ -18,8 +20,8 @@ export class ElemBytes {
     this._bytes = b;
   }
 
-  bigInt(): bigint {
-    return newBigIntFromBytes(swapEndianness(this._bytes));
+  bigInt(curve: Curve = BN254): bigint {
+    return newBigIntFromBytes(swapEndianness(this._bytes), curve);
   }
 
   string(): string {

@@ -1,5 +1,7 @@
 import { HASH_BYTES_LENGTH } from '../../constants';
 import type { Bytes } from '../../types/bytes';
+import { BN254 } from '../curve/bn254';
+import type { Curve } from '../curve/curve';
 import { checkBigIntInField } from './crypto';
 
 export const bytesEqual: (b1: Bytes, b2: Bytes) => boolean = (b1, b2) => {
@@ -43,14 +45,14 @@ export const bytes2Hex = (u: Bytes): string => {
 
 // NOTE: `bytes` should be big endian
 // bytes received from Hash.value getter are safe to use since their endianness is swapped, for the same reason the private Hash.bytes { stored in little endian } should never be used
-export const newBigIntFromBytes = (bytes: Bytes): bigint => {
+export const newBigIntFromBytes = (bytes: Bytes, curve: Curve = BN254): bigint => {
   if (bytes.length !== HASH_BYTES_LENGTH) {
     throw `Expected 32 bytes, found ${bytes.length} bytes`;
   }
 
   const bigNum = BigInt(bytes2BinaryString(bytes));
-  if (!checkBigIntInField(bigNum)) {
-    throw 'NewBigIntFromHashBytes: Value not inside the Finite Field';
+  if (!checkBigIntInField(bigNum, curve)) {
+    throw `NewBigIntFromHashBytes: Value not inside the ${curve.name} finite field`;
   }
 
   return bigNum;
